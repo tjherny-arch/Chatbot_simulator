@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bezpečne online – Interaktívny simulátor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F0F4F8;
+    --card: #FFFFFF;
+    --primary: #2563EB;
+    --primary-light: #DBEAFE;
+    --primary-dark: #1D4ED8;
+    --accent: #10B981;
+    --accent-light: #D1FAE5;
+    --warm: #F59E0B;
+    --warm-light: #FEF3C7;
+    --text: #1E293B;
+    --text-light: #64748B;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    --radius: 16px;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    max-height: 860px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--primary);
+    color: #fff;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .header-icon {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header-text h1 { font-size: 17px; font-weight: 700; }
+  .header-text p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    background: var(--primary-dark);
+    padding: 0 20px 12px;
+    flex-shrink: 0;
+    display: none;
+  }
+  .progress-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #fff;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+  .progress-label {
+    color: rgba(255,255,255,0.8);
+    font-size: 11px;
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  /* ── CHAT AREA ── */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  /* ── BUBBLES ── */
+  .bubble {
+    max-width: 88%;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    font-size: 16px;
+    line-height: 1.55;
+    animation: fadeUp 0.4s ease;
+  }
+  .bubble.bot {
+    background: var(--card);
+    box-shadow: var(--shadow);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+  .bubble.user {
+    background: var(--primary);
+    color: #fff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .bubble.info {
+    background: var(--primary-light);
+    border-left: 4px solid var(--primary);
+    align-self: flex-start;
+    max-width: 92%;
+  }
+  .bubble.success {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+    align-self: flex-start;
+    max-width: 92%;
+  }
+  .bubble.hint {
+    background: var(--warm-light);
+    border-left: 4px solid var(--warm);
+    align-self: flex-start;
+    max-width: 92%;
+  }
+
+  .bubble strong { font-weight: 600; }
+  .bubble .emoji { font-size: 22px; margin-right: 6px; }
+
+  /* ── SMS PREVIEW CARD ── */
+  .sms-card {
+    background: #fff;
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 8px 0;
+    font-size: 15px;
+    animation: fadeUp 0.4s ease;
+    align-self: flex-start;
+    max-width: 92%;
+    box-shadow: var(--shadow);
+  }
+  .sms-card .sms-from {
+    font-weight: 600;
+    color: var(--text-light);
+    font-size: 13px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sms-card .sms-body {
+    line-height: 1.5;
+  }
+  .sms-card .sms-link {
+    color: #2563EB;
+    text-decoration: underline;
+    word-break: break-all;
+  }
+
+  /* ── DOCUMENT CARD ── */
+  .doc-card {
+    background: #fff;
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 8px 0;
+    font-size: 15px;
+    animation: fadeUp 0.4s ease;
+    align-self: flex-start;
+    max-width: 92%;
+    box-shadow: var(--shadow);
+  }
+  .doc-card .doc-header {
+    font-weight: 600;
+    color: var(--text-light);
+    font-size: 13px;
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .doc-card .doc-body {
+    line-height: 1.6;
+  }
+  .doc-card .doc-field {
+    margin: 4px 0;
+    padding: 6px 10px;
+    background: #F8FAFC;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .doc-card .doc-field strong {
+    color: var(--primary);
+  }
+
+  /* ── BUTTONS ── */
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+    animation: fadeUp 0.4s ease;
+  }
+  .choice-btn {
+    background: var(--card);
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .choice-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    transform: translateY(-1px);
+  }
+  .choice-btn:active {
+    transform: translateY(0);
+  }
+  .choice-btn .letter {
+    width: 30px; height: 30px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  /* ── IMAGE CHOICES ── */
+  .image-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+    animation: fadeUp 0.4s ease;
+  }
+  .img-choice {
+    background: var(--card);
+    border: 3px solid #E2E8F0;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow);
+  }
+  .img-choice:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+  }
+  .img-choice img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    display: block;
+  }
+  .img-choice .img-label {
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* ── TEXT INPUT ── */
+  .input-area {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    animation: fadeUp 0.4s ease;
+  }
+  .input-area input {
+    flex: 1;
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-area input:focus {
+    border-color: var(--primary);
+  }
+  .input-area input::placeholder {
+    color: #94A3B8;
+  }
+  .input-area button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .input-area button:hover {
+    background: var(--primary-dark);
+  }
+
+  /* ── CONTINUE BTN ── */
+  .continue-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 28px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+    align-self: center;
+    animation: fadeUp 0.4s ease;
+  }
+  .continue-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
+  }
+
+  /* ── FINAL CARD ── */
+  .final-card {
+    background: linear-gradient(135deg, var(--primary) 0%, #7C3AED 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    animation: fadeUp 0.5s ease;
+    box-shadow: 0 8px 32px rgba(37,99,235,0.3);
+  }
+  .final-card h2 {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  .final-card p {
+    font-size: 16px;
+    opacity: 0.9;
+    line-height: 1.5;
+  }
+  .final-card .score {
+    font-size: 48px;
+    font-weight: 700;
+    margin: 16px 0;
+  }
+  .final-card .restart-btn {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 12px;
+    padding: 12px 32px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: all 0.2s;
+  }
+  .final-card .restart-btn:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  /* ── WELCOME SCREEN ── */
+  .welcome-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 24px;
+    text-align: center;
+    gap: 20px;
+  }
+  .welcome-screen .welcome-icon {
+    font-size: 56px;
+    margin-bottom: 4px;
+  }
+  .welcome-screen h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .welcome-screen p {
+    font-size: 15px;
+    color: var(--text-light);
+    line-height: 1.5;
+    max-width: 340px;
+  }
+  .welcome-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 10px;
+  }
+  .welcome-btn {
+    background: var(--card);
+    border: 2px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 18px 22px;
+    font-size: 17px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow);
+  }
+  .welcome-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+  }
+  .welcome-btn .wb-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+  .welcome-btn .wb-text {
+    text-align: left;
+  }
+  .welcome-btn .wb-text span {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-light);
+    margin-top: 3px;
+  }
+
+  /* ── LEKTOR PANEL ── */
+  .lektor-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lektor-panel h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 2px;
+  }
+  .lektor-panel h4 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 6px;
+    color: var(--text);
+  }
+  .lektor-section {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .lektor-section ul {
+    padding-left: 18px;
+    margin-top: 6px;
+  }
+  .lektor-section li {
+    margin-bottom: 5px;
+  }
+  .lektor-back-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 28px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    align-self: center;
+    margin-top: 8px;
+  }
+  .lektor-back-btn:hover {
+    background: var(--primary-dark);
+  }
+
+  /* ── PERSONA CARD ── */
+  .persona-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+    animation: fadeUp 0.4s ease;
+  }
+  .persona-card {
+    background: var(--card);
+    border: 2px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .persona-card:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    transform: translateY(-2px);
+  }
+  .persona-avatar {
+    font-size: 36px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .persona-info h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .persona-info .persona-desc {
+    font-size: 13px;
+    color: var(--text-light);
+    line-height: 1.4;
+  }
+  .persona-info .persona-theme {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  /* ── ANIMATION ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SCROLLBAR ── */
+  .chat-area::-webkit-scrollbar { width: 4px; }
+  .chat-area::-webkit-scrollbar-track { background: transparent; }
+  .chat-area::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 2px; }
+  .lektor-panel::-webkit-scrollbar { width: 4px; }
+  .lektor-panel::-webkit-scrollbar-track { background: transparent; }
+  .lektor-panel::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 2px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-height: 700px) {
+    .bubble { font-size: 15px; padding: 12px 14px; }
+    .choice-btn { padding: 12px 14px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <div class="header-icon">🛡️</div>
+    <div class="header-text">
+      <h1 id="headerTitle">Bezpečne online</h1>
+      <p id="headerSub">Interaktívny tréning digitálnych zručností</p>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel">Krok 0 z 5</div>
+  </div>
+
+  <!-- WELCOME SCREEN -->
+  <div class="welcome-screen" id="welcomeScreen">
+    <div class="welcome-icon">🖥️</div>
+    <h2>Vitajte v interaktívnom simulátore</h2>
+    <p>Nástroj na precvičovanie bežných digitálnych situácií – bezpečne a bez rizika.</p>
+    <div class="welcome-btns">
+      <button class="welcome-btn" onclick="showPersonaSelect()">
+        <span class="wb-icon">📚</span>
+        <div class="wb-text">Chcem sa učiť<span>Spustiť interaktívny tréning</span></div>
+      </button>
+      <button class="welcome-btn" onclick="showLektorPanel()">
+        <span class="wb-icon">🎓</span>
+        <div class="wb-text">Som lektor<span>Návod na využitie pri výučbe</span></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- LEKTOR PANEL -->
+  <div class="lektor-panel" id="lektorPanel" style="display:none">
+    <h3>🎓 Príručka pre lektora</h3>
+
+    <div class="lektor-section">
+      <h4>📌 Čo je tento nástroj?</h4>
+      Interaktívny simulátor, v ktorom si účastníci precvičia bežné digitálne situácie prostredníctvom troch scenárov – rozpoznanie podvodných správ, návšteva úradu a návšteva lekára. Každý scenár používa postavu (persónu) so špecifickým príbehom.
+    </div>
+
+    <div class="lektor-section">
+      <h4>🚀 Ako začať?</h4>
+      <ul>
+        <li><strong>Individuálne:</strong> Nechajte účastníkov pracovať samostatne na vlastných zariadeniach. Každý si vyberie scenár a postupuje vlastným tempom.</li>
+        <li><strong>Skupinovo:</strong> Premietajte simulátor na plátno. Účastníci hlasujú o odpovediach zdvihnutím ruky alebo ústne. Vy klikáte podľa väčšiny.</li>
+        <li><strong>V pároch:</strong> Dvojice diskutujú o každom kroku predtým, než zvolia odpoveď. Podporuje hlbšie premýšľanie.</li>
+      </ul>
+    </div>
+
+    <div class="lektor-section">
+      <h4>💬 Ako viesť diskusiu?</h4>
+      <ul>
+        <li>Po každom kroku sa <strong>zastavte a opýtajte sa</strong>: „Prečo ste zvolili túto odpoveď?" alebo „Stalo sa vám niečo podobné?"</li>
+        <li>Zdôrazňujte, že <strong>žiadna odpoveď nie je hlúpa</strong> – každá voľba prináša poučenie.</li>
+        <li>Prepájajte scenáre s <strong>reálnymi skúsenosťami</strong> účastníkov – opýtajte sa, či už riešili podobnú situáciu.</li>
+        <li>Pri textových odpovediach <strong>nechajte účastníkov diskutovať</strong> predtým, než niekto odpovie.</li>
+      </ul>
+    </div>
+
+    <div class="lektor-section">
+      <h4>⚠️ Na čo dávať pozor</h4>
+      <ul>
+        <li><strong>Neponáhľajte sa.</strong> Každý krok nechajte účastníkov stráviť – dôležitejšia je diskusia než rýchlosť.</li>
+        <li><strong>Rešpektujte rôzne úrovne.</strong> Niektorí účastníci môžu mať obavy z technológií – buďte trpezliví a povzbudzujúci.</li>
+        <li><strong>Nehodnoťte odpovede ako „správne/nesprávne".</strong> Simulátor je navrhnutý tak, že aj „nesprávna" voľba prináša užitočnú spätnú väzbu.</li>
+        <li><strong>Pri skupinovej práci</strong> zabezpečte, aby sa zapojili aj tichší účastníci.</li>
+      </ul>
+    </div>
+
+    <div class="lektor-section">
+      <h4>📋 Odporúčaný postup lekcie (45–60 min)</h4>
+      <ul>
+        <li><strong>Úvod (5 min):</strong> Predstavte tému a vysvetlite, ako simulátor funguje.</li>
+        <li><strong>Scenár 1 (15 min):</strong> Spoločne prejdite prvý scenár s diskusiou.</li>
+        <li><strong>Scenár 2 (15 min):</strong> Účastníci pracujú samostatne alebo v pároch.</li>
+        <li><strong>Zhrnutie (10 min):</strong> Diskusia – čo bolo prekvapivé, čo si zapamätajú, čo budú robiť inak.</li>
+      </ul>
+    </div>
+
+    <div class="lektor-section">
+      <h4>💡 Tipy na záver</h4>
+      <ul>
+        <li>Simulátor môžete použiť opakovane – účastníci si môžu vyskúšať všetky tri scenáre postupne.</li>
+        <li>Po tréningu odporúčame dať účastníkom <strong>jednoduché „domáce úlohy"</strong> – napr. skontrolovať si e-mail na podozrivé správy, pripraviť si zoznam otázok pred návštevou lekára.</li>
+        <li>Vždy zdôrazňujte: <strong>pýtať sa nie je slabosť</strong> – je to najlepšia obrana.</li>
+      </ul>
+    </div>
+
+    <button class="lektor-back-btn" onclick="showWelcome()">← Späť na úvod</button>
+  </div>
+
+  <!-- CHAT AREA (for scenarios) -->
+  <div class="chat-area" id="chatArea" style="display:none"></div>
+</div>
+
+<script>
+// ─────────────────────────────────────
+//  ENGINE
+// ─────────────────────────────────────
+const chat = document.getElementById('chatArea');
+const progressWrap = document.getElementById('progressWrap');
+const progressFill = document.getElementById('progressFill');
+const progressLabel = document.getElementById('progressLabel');
+const welcomeScreen = document.getElementById('welcomeScreen');
+const lektorPanel = document.getElementById('lektorPanel');
+const headerTitle = document.getElementById('headerTitle');
+const headerSub = document.getElementById('headerSub');
+
+let TOTAL_STEPS = 5;
+let currentStep = 0;
+let inputAttempts = 0;
+let activePersona = null;
+
+function setProgress(step) {
+  currentStep = step;
+  const pct = Math.round((step / TOTAL_STEPS) * 100);
+  progressFill.style.width = pct + '%';
+  progressLabel.textContent = `Krok ${step} z ${TOTAL_STEPS}`;
+}
+
+function scrollDown() {
+  requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+}
+
+function addBubble(html, cls = 'bot') {
+  const el = document.createElement('div');
+  el.className = 'bubble ' + cls;
+  el.innerHTML = html;
+  chat.appendChild(el);
+  scrollDown();
+  return el;
+}
+
+function addRaw(html) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html;
+  while (wrap.firstChild) chat.appendChild(wrap.firstChild);
+  scrollDown();
+}
+
+function clearInteractive() {
+  chat.querySelectorAll('.choices, .image-choices, .input-area, .continue-btn, .persona-cards').forEach(el => {
+    el.style.pointerEvents = 'none';
+    el.style.opacity = '0.5';
+  });
+}
+
+function addContinueBtn(text, callback) {
+  const btn = document.createElement('button');
+  btn.className = 'continue-btn';
+  btn.textContent = text;
+  btn.onclick = () => { clearInteractive(); callback(); };
+  chat.appendChild(btn);
+  scrollDown();
+}
+
+// ─────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────
+function showWelcome() {
+  welcomeScreen.style.display = 'flex';
+  lektorPanel.style.display = 'none';
+  chat.style.display = 'none';
+  progressWrap.style.display = 'none';
+  headerTitle.textContent = 'Bezpečne online';
+  headerSub.textContent = 'Interaktívny tréning digitálnych zručností';
+}
+
+function showLektorPanel() {
+  welcomeScreen.style.display = 'none';
+  lektorPanel.style.display = 'flex';
+  chat.style.display = 'none';
+  progressWrap.style.display = 'none';
+}
+
+function showPersonaSelect() {
+  welcomeScreen.style.display = 'none';
+  lektorPanel.style.display = 'none';
+  chat.style.display = 'flex';
+  chat.innerHTML = '';
+  progressWrap.style.display = 'none';
+
+  addBubble(`<span class="emoji">👋</span> Vitajte v tréningu! Vyberte si scenár, ktorý chcete precvičiť. Vžijete sa do role postavy a budete riešiť situácie z jej pohľadu.`);
+
+  addBubble(`<span class="emoji">💡</span> V tomto tréningu neexistujú „zlé" odpovede. Každá voľba vám ukáže niečo užitočné.`, 'info');
+
+  addRaw(`
+    <div class="persona-cards">
+      <div class="persona-card" onclick="selectPersona('maria')">
+        <div class="persona-avatar">👩‍🦳</div>
+        <div class="persona-info">
+          <h4>Mária, 52 rokov</h4>
+          <div class="persona-desc">Žije sama na dedine. Telefón používa na volanie a WhatsApp. Dnes jej prišla podozrivá SMS správa.</div>
+          <span class="persona-theme">🛡️ Bezpečnosť online</span>
+        </div>
+      </div>
+      <div class="persona-card" onclick="selectPersona('jozef')">
+        <div class="persona-avatar">👴</div>
+        <div class="persona-info">
+          <h4>Jozef, 67 rokov</h4>
+          <div class="persona-desc">Dôchodca z malého mesta. S počítačom veľmi nepracuje. Potrebuje si vybaviť nový občiansky preukaz na úrade.</div>
+          <span class="persona-theme">🏛️ Návšteva úradu</span>
+        </div>
+      </div>
+      <div class="persona-card" onclick="selectPersona('anna')">
+        <div class="persona-avatar">👵</div>
+        <div class="persona-info">
+          <h4>Anna, 74 rokov</h4>
+          <div class="persona-desc">Žije s manželom. Má problémy s tlakom a kolenom. Potrebuje sa objednať k lekárovi a porozumieť receptu.</div>
+          <span class="persona-theme">🏥 Návšteva lekára</span>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function selectPersona(id) {
+  clearInteractive();
+  activePersona = id;
+  if (id === 'maria') {
+    TOTAL_STEPS = 5;
+    headerSub.textContent = 'Scenár: Podvodné správy';
+    startMaria();
+  } else if (id === 'jozef') {
+    TOTAL_STEPS = 5;
+    headerSub.textContent = 'Scenár: Na úrade';
+    startJozef();
+  } else if (id === 'anna') {
+    TOTAL_STEPS = 5;
+    headerSub.textContent = 'Scenár: U lekára';
+    startAnna();
+  }
+}
+
+// ═══════════════════════════════════════
+//  PERSÓNA 1 – MÁRIA (PHISHING)
+// ═══════════════════════════════════════
+function startMaria() {
+  progressWrap.style.display = 'block';
+  setProgress(0);
+
+  addBubble(`<span class="emoji">👩‍🦳</span> Ste teraz <strong>Mária</strong>. Máte 52 rokov, žijete sama na dedine a telefón používate hlavne na volanie a WhatsApp.`);
+  addBubble(`Dnes ráno vám prišla zvláštna SMS správa. Pozrite sa na ňu a <strong>pomôžte sa rozhodnúť</strong>, čo s ňou urobiť.`);
+
+  addContinueBtn('Začať tréning →', maria_step1);
+}
+
+function maria_step1() {
+  setProgress(1);
+  addBubble(`Tu je tá SMS správa, ktorá vám prišla:`);
+  addRaw(`
+    <div class="sms-card">
+      <div class="sms-from">📱 +421 9XX XXX XXX (neznáme číslo)</div>
+      <div class="sms-body">
+        Vážený zákazník! Vaša zásielka č. SK-29841 je zadržaná na cle. Uhraďte colný poplatok <strong>1,99 €</strong> do 24 hodín, inak bude zásielka vrátená odosielateľovi.<br><br>
+        Platba tu: <span class="sms-link">https://zasielka-clo.sk.pay-now.xyz/platba</span>
+      </div>
+    </div>
+  `);
+  addBubble(`Čo by ste urobili ako prvé?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="maria_s1('A')">
+        <span class="letter">A</span> Kliknem na odkaz a zaplatím – veď je to len 1,99 €
+      </button>
+      <button class="choice-btn" onclick="maria_s1('B')">
+        <span class="letter">B</span> SMS vyzerá podozrivo – radšej neklikám
+      </button>
+      <button class="choice-btn" onclick="maria_s1('C')">
+        <span class="letter">C</span> Zavolám na číslo, z ktorého SMS prišla
+      </button>
+      <button class="choice-btn" onclick="maria_s1('D')">
+        <span class="letter">D</span> Neviem sa rozhodnúť, potrebujem viac informácií
+      </button>
+    </div>
+  `);
+}
+
+function maria_s1(c) {
+  clearInteractive();
+  const t = {A:'Kliknem na odkaz a zaplatím',B:'SMS vyzerá podozrivo – neklikám',C:'Zavolám na to číslo',D:'Potrebujem viac informácií'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">🤔</span> Rozumiem – suma je malá a nechcete prísť o zásielku. Ale <strong>práve na to podvodníci spoliehajú</strong> – malá suma znižuje opatrnosť. Po kliknutí na link vám môžu získať údaje z platobnej karty.`, 'hint');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">👏</span> Výborne! Váš inštinkt je správny. Poďme sa teraz pozrieť, <strong>podľa čoho presne</strong> sa dá rozpoznať, že ide o podvod.`, 'success');
+  } else if (c === 'C') {
+    addBubble(`<span class="emoji">🤔</span> Opatrnosť je dobrá, ale <strong>volať na neznáme číslo z podvodnej SMS môže byť riziko</strong> – číslo môže byť platené alebo vás môžu presvedčiť, aby ste zaplatili. Pozrime sa radšej na SMS bližšie.`, 'hint');
+  } else {
+    addBubble(`<span class="emoji">👍</span> To je múdry prístup! Keď si nie ste istí, <strong>je lepšie zastaviť sa a premýšľať</strong>, než konať rýchlo. Poďme sa na tú SMS pozrieť podrobnejšie.`, 'success');
+  }
+
+  addBubble(`Teraz poďme hľadať <strong>podozrivé znaky</strong> v tej SMS. Pozrite sa na nasledujúce obrázky – ktorý ukazuje typický znak podvodu?`);
+  maria_step2();
+}
+
+function maria_step2() {
+  setProgress(2);
+  addRaw(`
+    <div class="image-choices">
+      <div class="img-choice" onclick="maria_s2('link')">
+        <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgU8_hnIzP2UOiSs4TQSfzc5GwolNwm0aPd_Gl3eb14cF3KQ8xTZOzLa60_JHGq4PYv14ZkKue07yr7YLPP6bK_MJzBYZ3bE2e-wIpj2D2E-eAgT1dwiBeje_iklgQWZ2JJ1TEW7A4CLfmUity675FX0Cl8So3p-xY6X8UiU9JHo_lV-Gaj2_gkmXAIjqSg/s1120/Unsubscribe%20Links%20Can%20Steal%20Credentials.webp" alt="Podozrivý odkaz">
+        <div class="img-label">🔗 Podozrivý odkaz s divnou adresou</div>
+      </div>
+      <div class="img-choice" onclick="maria_s2('cas')">
+        <img src="https://thumbs.dreamstime.com/b/business-deadlines-21785889.jpg" alt="Časový nátlak">
+        <div class="img-label">⏰ Časový nátlak – „do 24 hodín!"</div>
+      </div>
+      <div class="img-choice" onclick="maria_s2('cislo')">
+        <img src="https://i.ytimg.com/vi/D5nCbsquKfU/sddefault.jpg" alt="Neznáme číslo">
+        <div class="img-label">📱 Neznáme telefónne číslo</div>
+      </div>
+      <div class="img-choice" onclick="maria_s2('poplatok')">
+        <img src="https://thumbs.dreamstime.com/b/invoice-line-icon-payment-money-dollar-bill-symbol-budget-cost-finance-report-document-chart-small-data-concept-accounting-126854279.jpg" alt="Malý poplatok">
+        <div class="img-label">💰 Požiadavka na „malý" poplatok</div>
+      </div>
+    </div>
+  `);
+}
+
+function maria_s2(c) {
+  clearInteractive();
+  const labels = {link:'Podozrivý odkaz',cas:'Časový nátlak',cislo:'Neznáme číslo',poplatok:'Malý poplatok'};
+  addBubble(`Vybrali ste: ${labels[c]}`, 'user');
+
+  const ex = {
+    link: `<span class="emoji">✅</span> Presne tak! Adresa <strong>„pay-now.xyz"</strong> nie je adresa žiadnej pošty ani colnice. Oficiálne stránky majú overené adresy (napr. <em>.sk</em> domény inštitúcií). Toto je jeden z <strong>najsilnejších signálov</strong> podvodu.`,
+    cas: `<span class="emoji">✅</span> Správne! <strong>Časový nátlak</strong> („do 24 hodín") je klasická taktika podvodníkov. Chcú, aby ste konali rýchlo a nepremýšľali.`,
+    cislo: `<span class="emoji">✅</span> Dobrý postreh! <strong>Neznáme číslo</strong> je varovný signál. Slovenská pošta ani colnica neposielajú SMS z bežných mobilných čísel.`,
+    poplatok: `<span class="emoji">✅</span> Výborne! <strong>Požiadavka na poplatok cez SMS link</strong> je typický podvod. Skutočné colné poplatky sa platia na pošte alebo cez oficiálny portál.`
+  };
+  addBubble(ex[c], 'success');
+  addBubble(`<span class="emoji">💡</span> V skutočnosti sú <strong>všetky štyri znaky</strong> typické pre podvod! Čím viac ich vidíte v jednej správe, tým istejšie ide o pokus o podvod.`, 'info');
+
+  addContinueBtn('Pokračovať →', maria_step3);
+}
+
+function maria_step3() {
+  setProgress(3);
+  addBubble(`Teraz si predstavte: ste Mária a naozaj ste <strong>nedávno objednali darček</strong> pre vnučku z e-shopu. Prišla vám táto SMS. Čo urobíte?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="maria_s3('A')">
+        <span class="letter">A</span> Vymažem SMS a nebudem sa tým zaoberať
+      </button>
+      <button class="choice-btn" onclick="maria_s3('B')">
+        <span class="letter">B</span> Skontrolujem stav zásielky priamo na stránke e-shopu
+      </button>
+      <button class="choice-btn" onclick="maria_s3('C')">
+        <span class="letter">C</span> Zavolám na poštu / kuriérsku službu a opýtam sa
+      </button>
+    </div>
+  `);
+}
+
+function maria_s3(c) {
+  clearInteractive();
+  const t = {A:'Vymažem SMS',B:'Skontrolujem na stránke e-shopu',C:'Zavolám na poštu'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">👍</span> Vymazanie podvodnej SMS je v poriadku. Ak ale máte <strong>pochybnosti</strong>, existuje lepší krok – <strong>overiť si zásielku priamo na stránke e-shopu</strong> alebo zavolať na poštu. Tak budete mať úplný pokoj.`, 'hint');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">🌟</span> Výborný krok! <strong>Priamo na stránke e-shopu</strong> (nie cez link z SMS!) si viete skontrolovať stav objednávky. Ak tam žiadny problém nie je – SMS bola podvod. Toto je <strong>najbezpečnejší spôsob</strong> overenia.`, 'success');
+  } else {
+    addBubble(`<span class="emoji">👍</span> Dobrý nápad! Zavolať na <strong>oficiálne číslo pošty</strong> (nie na číslo z SMS!) je bezpečný spôsob, ako si overiť situáciu.`, 'success');
+  }
+
+  addBubble(`Ako sa volá typ podvodu, keď vás niekto láka na <strong>falošný odkaz</strong>, aby získal vaše údaje?`);
+  maria_step4();
+}
+
+function maria_step4() {
+  setProgress(4);
+  addBubble(`<span class="emoji">✏️</span> Napíšte odpoveď do poľa nižšie. <strong>Nápoveda:</strong> slovo začína na „ph" a má 8 písmen.`, 'info');
+  addRaw(`
+    <div class="input-area" id="mariaInput">
+      <input type="text" id="mariaTextAnswer" placeholder="Napíšte sem..." autocomplete="off" autocapitalize="off">
+      <button onclick="maria_checkText()">Odoslať</button>
+    </div>
+  `);
+  document.getElementById('mariaTextAnswer').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') maria_checkText();
+  });
+  inputAttempts = 0;
+}
+
+function maria_checkText() {
+  const input = document.getElementById('mariaTextAnswer');
+  const answer = input.value.trim().toLowerCase();
+  if (!answer) return;
+  addBubble(input.value.trim(), 'user');
+  input.value = '';
+
+  if (answer === 'phishing' || answer === 'phising') {
+    clearInteractive();
+    addBubble(`<span class="emoji">🎉</span> Presne tak – <strong>phishing</strong>! Je to anglické slovo odvodené od „fishing" (rybolov). Podvodníci „rybária" – nahadzujú návnady (falošné SMS, e-maily) a čakajú, kto sa chytí.`, 'success');
+    addContinueBtn('Záverečné zhrnutie →', maria_step5);
+  } else {
+    inputAttempts++;
+    if (inputAttempts === 1) {
+      addBubble(`<span class="emoji">💭</span> Skúste to ešte raz. Nápoveda: slovo znie ako anglické <strong>„fishing"</strong> (rybolov), ale začína na <strong>„ph"</strong>.`, 'hint');
+    } else if (inputAttempts === 2) {
+      addBubble(`<span class="emoji">💡</span> Ste blízko! Skúste napísať: <strong>ph_sh_ng</strong> – doplňte chýbajúce písmená „i" a „i".`, 'hint');
+    } else {
+      addBubble(`<span class="emoji">👍</span> Nevadí! Správna odpoveď je <strong>„phishing"</strong>. Toto slovo sa oplatí zapamätať – s týmto typom podvodu sa stretávame čoraz častejšie.`, 'info');
+      clearInteractive();
+      addContinueBtn('Záverečné zhrnutie →', maria_step5);
+    }
+  }
+}
+
+function maria_step5() {
+  setProgress(5);
+  addBubble(`<span class="emoji">📋</span> <strong>Čo sme sa dnes naučili:</strong>`);
+  addBubble(`
+    <strong>3 pravidlá na rozpoznanie podvodnej SMS:</strong><br><br>
+    🔗 <strong>Podozrivý odkaz</strong> – neznáme domény, divné adresy<br><br>
+    ⏰ <strong>Časový nátlak</strong> – „uhraďte do 24 hodín"<br><br>
+    💰 <strong>Požiadavka na platbu</strong> – aj malú sumu cez link
+  `, 'info');
+  addBubble(`
+    <strong>Čo robiť, keď dostanete podozrivú SMS:</strong><br><br>
+    ✅ <strong>Neklikajte</strong> na žiadne odkazy v SMS<br><br>
+    ✅ <strong>Overte si informácie</strong> priamo na stránke odosielateľa<br><br>
+    ✅ <strong>Zavolajte</strong> na oficiálne číslo (nie na číslo z SMS)
+  `, 'success');
+  addRaw(`
+    <div class="final-card">
+      <h2>🏆 Tréning dokončený!</h2>
+      <p>Prešli ste si celý scenár o podvodných SMS správach. Nabudúce už budete vedieť, na čo si dať pozor.</p>
+      <div class="score">✓</div>
+      <p><strong>Zapamätajte si:</strong> Ak si nie ste istí – zastavte sa, premýšľajte, a overte si informácie z oficiálneho zdroja.</p>
+      <button class="restart-btn" onclick="restartSimulator()">🔄 Vyskúšať iný scenár</button>
+    </div>
+  `);
+  scrollDown();
+}
+
+// ═══════════════════════════════════════
+//  PERSÓNA 2 – JOZEF (ÚRAD)
+// ═══════════════════════════════════════
+function startJozef() {
+  progressWrap.style.display = 'block';
+  setProgress(0);
+
+  addBubble(`<span class="emoji">👴</span> Ste teraz <strong>Jozef</strong>. Máte 67 rokov, ste dôchodca a žijete v malom meste. S počítačom veľmi nepracujete, ale telefón máte.`);
+  addBubble(`Váš občiansky preukaz stratil platnosť a potrebujete si <strong>vybaviť nový</strong>. Nikdy ste to nerobili sami – vždy vám pomáhala manželka, ale tá je v nemocnici. Musíte to zvládnuť sami.`);
+
+  addContinueBtn('Začať tréning →', jozef_step1);
+}
+
+function jozef_step1() {
+  setProgress(1);
+  addBubble(`<span class="emoji">📋</span> Pred odchodom na úrad si potrebujete pripraviť doklady. Čo si <strong>vezmete so sebou</strong>?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="jozef_s1('A')">
+        <span class="letter">A</span> Len starý občiansky preukaz – veď tam majú všetko v počítači
+      </button>
+      <button class="choice-btn" onclick="jozef_s1('B')">
+        <span class="letter">B</span> Starý OP, jednu fotografiu a peniaze na poplatok
+      </button>
+      <button class="choice-btn" onclick="jozef_s1('C')">
+        <span class="letter">C</span> Radšej zavolám na úrad a opýtam sa, čo presne potrebujem
+      </button>
+      <button class="choice-btn" onclick="jozef_s1('D')">
+        <span class="letter">D</span> Pôjdem bez prípravy – na mieste mi povedia, čo treba
+      </button>
+    </div>
+  `);
+}
+
+function jozef_s1(c) {
+  clearInteractive();
+  const t = {A:'Vezmem len starý OP',B:'Starý OP, foto a peniaze',C:'Zavolám na úrad a opýtam sa',D:'Pôjdem bez prípravy'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">🤔</span> Starý OP je dôležitý, ale <strong>nemusí stačiť</strong>. Úrad môže vyžadovať aj fotografiu alebo iné doklady. Bez prípravy riskujete, že budete musieť prísť znova.`, 'hint');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">👍</span> Dobrá príprava! Starý OP, fotografia a peniaze na poplatok sú základ. Avšak <strong>najistejšie je vopred sa informovať</strong>, pretože požiadavky sa môžu líšiť podľa situácie.`, 'success');
+  } else if (c === 'C') {
+    addBubble(`<span class="emoji">🌟</span> Výborné rozhodnutie! <strong>Zavolať vopred</strong> je najlepší spôsob, ako sa pripraviť. Úradník vám presne povie, čo potrebujete, a ušetríte si zbytočnú cestu.`, 'success');
+  } else {
+    addBubble(`<span class="emoji">🤔</span> To sa môže podariť, ale <strong>riskujete zbytočnú cestu</strong>. Ak vám bude chýbať nejaký doklad, budete musieť prísť znova. Lepšie je sa vopred pripraviť.`, 'hint');
+  }
+
+  addBubble(`<span class="emoji">💡</span> <strong>Tip:</strong> Pred návštevou úradu vždy zavolajte alebo pozrite na web – dozviete sa úradné hodiny, potrebné doklady aj výšku poplatku. Mnohé úrady majú aj možnosť <strong>objednať sa vopred</strong>.`, 'info');
+
+  addContinueBtn('Pokračovať →', jozef_step2);
+}
+
+function jozef_step2() {
+  setProgress(2);
+  addBubble(`Prišli ste na úrad. Pri vchode je <strong>automat na poradové čísla</strong> s dotykovou obrazovkou. Vidíte niekoľko možností. Ktorú vyberiete?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="jozef_s2('A')">
+        <span class="letter">A</span> „Občianske preukazy a cestovné doklady"
+      </button>
+      <button class="choice-btn" onclick="jozef_s2('B')">
+        <span class="letter">B</span> „Evidencia obyvateľov"
+      </button>
+      <button class="choice-btn" onclick="jozef_s2('C')">
+        <span class="letter">C</span> Neviem, čo vybrať – opýtam sa niekoho pri vchode
+      </button>
+    </div>
+  `);
+}
+
+function jozef_s2(c) {
+  clearInteractive();
+  const t = {A:'Občianske preukazy a cestovné doklady',B:'Evidencia obyvateľov',C:'Opýtam sa niekoho'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">🌟</span> Presne tak! <strong>„Občianske preukazy a cestovné doklady"</strong> je správna voľba. Automat vám vytlačí lístok s poradovým číslom.`, 'success');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">🤔</span> „Evidencia obyvateľov" sa zaoberá prihlásením na trvalý pobyt. Pre občiansky preukaz hľadajte <strong>„Občianske preukazy a cestovné doklady"</strong>. Ale nevadí – úradník by vás aj tak nasmeroval správne.`, 'hint');
+  } else {
+    addBubble(`<span class="emoji">👍</span> To je úplne v poriadku! <strong>Opýtať sa nie je žiadna hanba.</strong> Informátor pri vchode je tam práve preto, aby vám pomohol. Povedal by vám, že potrebujete „Občianske preukazy a cestovné doklady".`, 'success');
+  }
+
+  addContinueBtn('Pokračovať →', jozef_step3);
+}
+
+function jozef_step3() {
+  setProgress(3);
+  addBubble(`Úradníčka vám dala <strong>formulár na vyplnenie</strong>. Pri niektorých poliach si nie ste istý. Pozrite sa na tento formulár:`);
+
+  addRaw(`
+    <div class="doc-card">
+      <div class="doc-header">📄 Žiadosť o vydanie občianskeho preukazu</div>
+      <div class="doc-body">
+        <div class="doc-field"><strong>Meno a priezvisko:</strong> Jozef Kováč</div>
+        <div class="doc-field"><strong>Rodné číslo:</strong> 590315/7890</div>
+        <div class="doc-field"><strong>Dátum narodenia:</strong> 15.03.1959</div>
+        <div class="doc-field"><strong>Trvalý pobyt:</strong> ???</div>
+        <div class="doc-field"><strong>Rodinný stav:</strong> ???</div>
+      </div>
+    </div>
+  `);
+
+  addBubble(`Nie ste si istý, čo napísať do políčka <strong>„Trvalý pobyt"</strong>. Čo urobíte?`);
+
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="jozef_s3('A')">
+        <span class="letter">A</span> Napíšem adresu, kde bývam – ulica, číslo, mesto, PSČ
+      </button>
+      <button class="choice-btn" onclick="jozef_s3('B')">
+        <span class="letter">B</span> Nechám prázdne – veď to majú v systéme
+      </button>
+      <button class="choice-btn" onclick="jozef_s3('C')">
+        <span class="letter">C</span> Opýtam sa úradníčky, čo presne tam napísať
+      </button>
+    </div>
+  `);
+}
+
+function jozef_s3(c) {
+  clearInteractive();
+  const t = {A:'Napíšem adresu kde bývam',B:'Nechám prázdne',C:'Opýtam sa úradníčky'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">👍</span> Správne! Trvalý pobyt je <strong>vaša oficiálna adresa</strong> – ulica, číslo domu, mesto a PSČ. Presne tak, ako je zapísaná v starom občianskom preukaze.`, 'success');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">🤔</span> Aj keď úrad má údaje v systéme, <strong>formulár treba vyplniť kompletne</strong>. Prázdne políčka môžu spôsobiť zdržanie. Trvalý pobyt je vaša oficiálna adresa – tá istá, čo máte v starom OP.`, 'hint');
+  } else {
+    addBubble(`<span class="emoji">🌟</span> Výborne! Opýtať sa je <strong>vždy správna voľba</strong>. Úradníčka vám presne poradí, v akom tvare adresu napísať. Nikdy sa nehanbite za otázku – úradníci sú tu na to, aby vám pomohli.`, 'success');
+  }
+
+  addBubble(`<span class="emoji">💡</span> <strong>Tip:</strong> Keď si nie ste istí pri vypĺňaní formulára, vždy sa opýtajte. Lepšie sa opýtať dvakrát, než priniesť nesprávne vyplnený formulár a vracať sa.`, 'info');
+
+  addContinueBtn('Pokračovať →', jozef_step4);
+}
+
+function jozef_step4() {
+  setProgress(4);
+  addBubble(`Úradníčka vám povedala, že nový občiansky preukaz bude hotový <strong>do 30 dní</strong>. Dostanete potvrdenie. Aký doklad budete zatiaľ používať na preukázanie totožnosti?`);
+
+  addBubble(`<span class="emoji">✏️</span> Napíšte, aký doklad môžete zatiaľ používať namiesto občianskeho preukazu. <strong>Nápoveda:</strong> Začína sa to na „do" a úradníčka vám ho práve dala.`, 'info');
+
+  addRaw(`
+    <div class="input-area" id="jozefInput">
+      <input type="text" id="jozefTextAnswer" placeholder="Napíšte sem..." autocomplete="off" autocapitalize="off">
+      <button onclick="jozef_checkText()">Odoslať</button>
+    </div>
+  `);
+  document.getElementById('jozefTextAnswer').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') jozef_checkText();
+  });
+  inputAttempts = 0;
+}
+
+function jozef_checkText() {
+  const input = document.getElementById('jozefTextAnswer');
+  const answer = input.value.trim().toLowerCase();
+  if (!answer) return;
+  addBubble(input.value.trim(), 'user');
+  input.value = '';
+
+  const correct = answer.includes('dočasn') || answer.includes('potvrdeni') || answer.includes('doklad');
+  if (correct) {
+    clearInteractive();
+    addBubble(`<span class="emoji">🎉</span> Správne! Kým vám nevyrobia nový OP, dostanete <strong>dočasný doklad</strong> – potvrdenie o občianskom preukaze. Tento doklad slúži na preukázanie totožnosti a je platný do prevzatia nového OP.`, 'success');
+    addContinueBtn('Záverečné zhrnutie →', jozef_step5);
+  } else {
+    inputAttempts++;
+    if (inputAttempts === 1) {
+      addBubble(`<span class="emoji">💭</span> Skúste to ešte raz. Keď odovzdáte starý OP, úradníčka vám dá náhradný papier – <strong>dočasný...</strong> čo?`, 'hint');
+    } else if (inputAttempts === 2) {
+      addBubble(`<span class="emoji">💡</span> Nápoveda: Ide o <strong>„dočasný doklad"</strong> alebo „potvrdenie o občianskom preukaze". Skúste to napísať.`, 'hint');
+    } else {
+      addBubble(`<span class="emoji">👍</span> Nevadí! Správna odpoveď je <strong>„dočasný doklad"</strong> (potvrdenie o občianskom preukaze). Tento papier vám slúži namiesto OP, kým vám nevyrobia nový.`, 'info');
+      clearInteractive();
+      addContinueBtn('Záverečné zhrnutie →', jozef_step5);
+    }
+  }
+}
+
+function jozef_step5() {
+  setProgress(5);
+  addBubble(`<span class="emoji">📋</span> <strong>Čo sme sa dnes naučili:</strong>`);
+  addBubble(`
+    <strong>Príprava na návštevu úradu:</strong><br><br>
+    📞 <strong>Zavolajte vopred</strong> – zistíte úradné hodiny, potrebné doklady a poplatky<br><br>
+    📄 <strong>Pripravte si doklady</strong> – starý OP, foto, peniaze na poplatok<br><br>
+    📝 <strong>Nebojte sa pýtať</strong> – úradníci sú tu na to, aby vám pomohli
+  `, 'info');
+  addBubble(`
+    <strong>Na úrade:</strong><br><br>
+    ✅ Ak si nie ste istí pri formulári, <strong>opýtajte sa</strong><br><br>
+    ✅ Skontrolujte si <strong>potvrdenie</strong> (dočasný doklad), kým dostanete nový OP<br><br>
+    ✅ Zapíšte si, <strong>kedy a kde</strong> si nový doklad vyzdvihnúť
+  `, 'success');
+  addRaw(`
+    <div class="final-card">
+      <h2>🏆 Tréning dokončený!</h2>
+      <p>Prešli ste si scenár návštevy úradu. Nabudúce už budete vedieť, ako sa pripraviť a čo očakávať.</p>
+      <div class="score">✓</div>
+      <p><strong>Zapamätajte si:</strong> Pýtať sa nie je slabosť – je to najlepšia príprava.</p>
+      <button class="restart-btn" onclick="restartSimulator()">🔄 Vyskúšať iný scenár</button>
+    </div>
+  `);
+  scrollDown();
+}
+
+// ═══════════════════════════════════════
+//  PERSÓNA 3 – ANNA (LEKÁR)
+// ═══════════════════════════════════════
+function startAnna() {
+  progressWrap.style.display = 'block';
+  setProgress(0);
+
+  addBubble(`<span class="emoji">👵</span> Ste teraz <strong>Anna</strong>. Máte 74 rokov a žijete s manželom. Máte problémy s vysokým krvným tlakom a bolesti kolena. Užívate lieky, ale v poslednom čase sa cítite horšie.`);
+  addBubble(`Potrebujete sa <strong>objednať k lekárovi</strong>, popísať mu svoje ťažkosti a porozumieť tomu, čo vám povie.`);
+
+  addContinueBtn('Začať tréning →', anna_step1);
+}
+
+function anna_step1() {
+  setProgress(1);
+  addBubble(`<span class="emoji">📞</span> Chcete sa objednať k obvodnému lekárovi. Ako to urobíte?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="anna_s1('A')">
+        <span class="letter">A</span> Zavolám do ambulancie a poprosím o termín
+      </button>
+      <button class="choice-btn" onclick="anna_s1('B')">
+        <span class="letter">B</span> Jednoducho prídem ráno a budem čakať v čakárni
+      </button>
+      <button class="choice-btn" onclick="anna_s1('C')">
+        <span class="letter">C</span> Poprosím niekoho z rodiny, aby mi zavolal
+      </button>
+      <button class="choice-btn" onclick="anna_s1('D')">
+        <span class="letter">D</span> Počkám, či to neprejde samo
+      </button>
+    </div>
+  `);
+}
+
+function anna_s1(c) {
+  clearInteractive();
+  const t = {A:'Zavolám do ambulancie',B:'Prídem ráno a budem čakať',C:'Poprosím rodinu',D:'Počkám, či to neprejde'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">🌟</span> Výborne! <strong>Zavolať a objednať sa</strong> je najlepšia voľba. Ušetríte si dlhé čakanie a lekár bude vedieť, že prídete.`, 'success');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">🤔</span> To je možné, ale môžete čakať <strong>veľmi dlho</strong>. Mnohé ambulancie dnes fungujú na objednávky. Ak zavoláte vopred, ušetríte čas aj energiu.`, 'hint');
+  } else if (c === 'C') {
+    addBubble(`<span class="emoji">👍</span> Požiadať o pomoc rodinu je v poriadku! Ale je dobré <strong>vedieť zavolať aj sami</strong> – stačí povedať meno, dátum narodenia a dôvod návštevy. Nie je to ťažké.`, 'success');
+  } else {
+    addBubble(`<span class="emoji">⚠️</span> Keď sa cítite horšie, <strong>nečakajte</strong>! Problémy s krvným tlakom môžu byť vážne. Je dôležité navštíviť lekára čo najskôr.`, 'hint');
+  }
+
+  addBubble(`<span class="emoji">💡</span> <strong>Tip pri telefonáte:</strong> Pripravte si meno, dátum narodenia, číslo poistenca a stručne povedzte, prečo chcete prísť (napr. „mám problémy s tlakom a kolenom").`, 'info');
+
+  addContinueBtn('Pokračovať →', anna_step2);
+}
+
+function anna_step2() {
+  setProgress(2);
+  addBubble(`Ste v ambulancii a lekár sa pýta: <strong>„Čo vás trápi?"</strong> Ako mu popíšete svoje problémy?`);
+  addBubble(`<span class="emoji">✏️</span> Napíšte do poľa, čo by ste lekárovi povedali. Pokúste sa popísať <strong>aspoň jeden príznak</strong> (napr. čo vás bolí, kedy to začalo, ako sa cítite).`, 'info');
+  addRaw(`
+    <div class="input-area" id="annaInput2">
+      <input type="text" id="annaTextAnswer2" placeholder="Napíšte, čo poviete lekárovi..." autocomplete="off" autocapitalize="off">
+      <button onclick="anna_checkText2()">Odoslať</button>
+    </div>
+  `);
+  document.getElementById('annaTextAnswer2').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') anna_checkText2();
+  });
+}
+
+function anna_checkText2() {
+  const input = document.getElementById('annaTextAnswer2');
+  const answer = input.value.trim();
+  if (!answer) return;
+  addBubble(answer, 'user');
+  input.value = '';
+  clearInteractive();
+
+  if (answer.length > 10) {
+    addBubble(`<span class="emoji">👏</span> Výborne! Práve ste lekárovi popísali, čo vás trápi. Takto to stačí – <strong>jednoducho a konkrétne</strong>. Nemusíte používať odborné výrazy.`, 'success');
+  } else {
+    addBubble(`<span class="emoji">👍</span> Je dobre, že ste to skúsili! Lekárovi pomôže, keď poviete <strong>konkrétnejšie</strong> – napríklad: „Bolí ma koleno, hlavne pri chôdzi do schodov, a cítim závraty, keď rýchlo vstanem."`, 'hint');
+  }
+
+  addBubble(`
+    <span class="emoji">💡</span> <strong>Dobrý popis príznakov obsahuje:</strong><br><br>
+    📍 <strong>Kde</strong> to bolí alebo čo vás trápi<br><br>
+    ⏰ <strong>Kedy</strong> to začalo a ako často sa to opakuje<br><br>
+    📊 <strong>Ako silno</strong> – je to mierny problém alebo veľmi vážny?<br><br>
+    💊 <strong>Aké lieky</strong> užívate a či pomáhajú
+  `, 'info');
+
+  addContinueBtn('Pokračovať →', anna_step3);
+}
+
+function anna_step3() {
+  setProgress(3);
+  addBubble(`Lekár vám predpísal nový liek. Dáva vám <strong>recept</strong> a hovorí: „Berte to ráno a večer po jedle." Pozrite sa na recept:`);
+
+  addRaw(`
+    <div class="doc-card">
+      <div class="doc-header">💊 Recept</div>
+      <div class="doc-body">
+        <div class="doc-field"><strong>Liek:</strong> Amlodipin 5 mg</div>
+        <div class="doc-field"><strong>Dávkovanie:</strong> 1-0-1 (ráno a večer)</div>
+        <div class="doc-field"><strong>Spôsob užívania:</strong> po jedle, zapiť vodou</div>
+        <div class="doc-field"><strong>Množstvo:</strong> 30 tabliet</div>
+        <div class="doc-field"><strong>Poznámka:</strong> Kontrola tlaku o 2 týždne</div>
+      </div>
+    </div>
+  `);
+
+  addBubble(`Čo znamená <strong>„1-0-1"</strong> na recepte?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="anna_s3('A')">
+        <span class="letter">A</span> Jednu tabletu ráno, žiadnu na obed, jednu večer
+      </button>
+      <button class="choice-btn" onclick="anna_s3('B')">
+        <span class="letter">B</span> Jednu tabletu denne, potom pauza, potom ďalšiu
+      </button>
+      <button class="choice-btn" onclick="anna_s3('C')">
+        <span class="letter">C</span> Neviem, čo to znamená
+      </button>
+    </div>
+  `);
+}
+
+function anna_s3(c) {
+  clearInteractive();
+  const t = {A:'Ráno jednu, na obed nič, večer jednu',B:'Jednu denne s pauzou',C:'Neviem čo to znamená'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">🌟</span> Presne tak! <strong>„1-0-1"</strong> znamená: 1 tableta ráno, 0 na obed, 1 večer. Je to jednoduchý zápis – tri čísla pre tri časti dňa (ráno-obed-večer).`, 'success');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">🤔</span> Nie celkom. <strong>„1-0-1"</strong> znamená tri časti dňa: ráno-obed-večer. Takže: 1 tableta ráno, 0 (nič) na obed, 1 tableta večer. Beriete liek <strong>dvakrát denne</strong>.`, 'hint');
+  } else {
+    addBubble(`<span class="emoji">👍</span> Nevadí, to je dôležitá otázka! <strong>„1-0-1"</strong> znamená: 1 tableta ráno, nič na obed, 1 tableta večer. Tri čísla = ráno-obed-večer. Ak niečomu na recepte nerozumiete, <strong>vždy sa opýtajte</strong> lekára alebo lekárnika.`, 'info');
+  }
+
+  addContinueBtn('Pokračovať →', anna_step4);
+}
+
+function anna_step4() {
+  setProgress(4);
+  addBubble(`Na záver vám lekár hovorí: „Máte nejaké otázky?" Mnohí pacienti v tejto chvíli povedia „nie", aj keď otázky majú. Čo by ste sa ho <strong>ešte opýtali</strong>?`);
+  addRaw(`
+    <div class="choices">
+      <button class="choice-btn" onclick="anna_s4('A')">
+        <span class="letter">A</span> Môžem ten nový liek brať spolu s mojimi ostatnými liekmi?
+      </button>
+      <button class="choice-btn" onclick="anna_s4('B')">
+        <span class="letter">B</span> Čo mám robiť, ak sa mi priťaží alebo liek nezaberá?
+      </button>
+      <button class="choice-btn" onclick="anna_s4('C')">
+        <span class="letter">C</span> Nemám žiadne otázky, ďakujem
+      </button>
+    </div>
+  `);
+}
+
+function anna_s4(c) {
+  clearInteractive();
+  const t = {A:'Môžem liek kombinovať s inými?',B:'Čo robiť ak sa priťaží?',C:'Nemám otázky'};
+  addBubble(t[c], 'user');
+
+  if (c === 'A') {
+    addBubble(`<span class="emoji">🌟</span> Výborná otázka! <strong>Interakcie medzi liekmi</strong> sú veľmi dôležité. Niektoré lieky sa nesmú kombinovať. Vždy lekárovi povedzte <strong>všetky lieky</strong>, ktoré užívate – aj tie voľnopredajné.`, 'success');
+  } else if (c === 'B') {
+    addBubble(`<span class="emoji">🌟</span> Výborná otázka! Je dôležité vedieť, <strong>kedy zavolať lekárovi</strong> alebo ísť na pohotovosť. Opýtajte sa na varovné príznaky, pri ktorých nemáte čakať.`, 'success');
+  } else {
+    addBubble(`<span class="emoji">🤔</span> Je v poriadku, ak naozaj nemáte otázky. Ale <strong>nebojte sa pýtať</strong> – lekár je tu pre vás. Mnohí pacienti si otázky uvedomia až doma. Preto je dobré mať ich <strong>zapísané vopred</strong>.`, 'hint');
+  }
+
+  addBubble(`
+    <span class="emoji">💡</span> <strong>Užitočné otázky pre lekára:</strong><br><br>
+    💊 Môžem nový liek kombinovať s ostatnými?<br><br>
+    ⚠️ Aké vedľajšie účinky môže liek mať?<br><br>
+    📅 Kedy mám prísť na kontrolu?<br><br>
+    🚨 Kedy mám volať pohotovosť?
+  `, 'info');
+
+  addContinueBtn('Záverečné zhrnutie →', anna_step5);
+}
+
+function anna_step5() {
+  setProgress(5);
+  addBubble(`<span class="emoji">📋</span> <strong>Čo sme sa dnes naučili:</strong>`);
+  addBubble(`
+    <strong>Príprava na návštevu lekára:</strong><br><br>
+    📝 <strong>Zapíšte si príznaky</strong> – čo, kedy, ako často, ako silno<br><br>
+    💊 <strong>Vezmite si zoznam liekov</strong> – všetkých, aj voľnopredajných<br><br>
+    ❓ <strong>Pripravte si otázky</strong> – napíšte si ich vopred na papier
+  `, 'info');
+  addBubble(`
+    <strong>U lekára a v lekárni:</strong><br><br>
+    ✅ <strong>„1-0-1"</strong> = ráno 1, obed 0, večer 1 tableta<br><br>
+    ✅ Ak niečomu <strong>nerozumiete</strong>, opýtajte sa – lekára aj lekárnika<br><br>
+    ✅ <strong>Zapíšte si</strong> dátum kontroly a dôležité pokyny
+  `, 'success');
+  addRaw(`
+    <div class="final-card">
+      <h2>🏆 Tréning dokončený!</h2>
+      <p>Prešli ste si scenár návštevy lekára. Nabudúce už budete vedieť, ako sa pripraviť a na čo sa pýtať.</p>
+      <div class="score">✓</div>
+      <p><strong>Zapamätajte si:</strong> Pýtať sa nie je slabosť – je to starostlivosť o vlastné zdravie.</p>
+      <button class="restart-btn" onclick="restartSimulator()">🔄 Vyskúšať iný scenár</button>
+    </div>
+  `);
+  scrollDown();
+}
+
+// ─────────────────────────────────────
+//  RESTART
+// ─────────────────────────────────────
+function restartSimulator() {
+  chat.innerHTML = '';
+  inputAttempts = 0;
+  activePersona = null;
+  showPersonaSelect();
+}
+
+// ── START ──
+showWelcome();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"f0f03d0605bf45f1a3b17cf7d5e6861f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
